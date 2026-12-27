@@ -81,3 +81,134 @@ for(let i=1;i<dfHumans;i++){const down=!!(pads[i]&&pads[i].buttons[0].pressed);i
 const[a,b]=spots[to],d=Math.hypot(a-x,b-y);
 if(d<=speed){const out=to;alive=alive.filter(i=>i!==out);x=240;y=130;speed=3;if(alive.length<2){live=false;to=-1;draw();status(who(out)+' missed! '+who(alive[0])+' wins!');start.textContent='Start';return}pick(out);status(who(out)+' missed! Ball is heading to '+who(to))}
 else{x+=(a-x)/d*speed;y+=(b-y)/d*speed;if(
+if(current==='Snake'){
+  if(down&&document.onkeydown)document.onkeydown({key,preventDefault(){}});
+  return true
+ }
+ if(down)tvFocus(key);return true
+}
+document.addEventListener('keydown',e=>{
+ if(e.target && e.target.tagName==='INPUT'&&!['ArrowUp','ArrowDown'].includes(e.key))return;
+ if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.key)){
+  e.preventDefault();e.stopImmediatePropagation();tvDirection(e.key,true)
+ }else if(e.key==='Escape'||e.key==='Backspace'){
+  e.preventDefault();if(current!=='Home')openGame('Home');$('menu').querySelector('button').focus()
+ }
+},true);
+document.addEventListener('keyup',e=>{
+ if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.key)&&window.arcadePaddle)tvDirection(e.key,false)
+},true);
+function tvActivate(){
+ let a=document.activeElement;
+ if(a&&a.tagName==='BUTTON')a.click();
+ else if(current==='Pong'||current==='Breakout')restart();
+}
+function tvPoll(now){
+ let pads=[];try{if(navigator.getGamepads)pads=navigator.getGamepads()}catch(e){}
+ let p=Array.from(pads||[]).find(Boolean);
+ if(p){
+  let b=p.buttons,axis=p.axes||[];
+  let active=[!!((b[12]&&b[12].pressed)||axis[1]<-.55),!!((b[13]&&b[13].pressed)||axis[1]>.55),!!((b[14]&&b[14].pressed)||axis[0]<-.55),!!((b[15]&&b[15].pressed)||axis[0]>.55),!!(b[0]&&b[0].pressed),!!(b[1]&&b[1].pressed)];
+  let dirs=['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'];
+  for(let i=0;i<4;i++){
+   if(active[i]&&!tvLast[i])tvDirection(dirs[i],true);
+   else if(!active[i]&&tvLast[i])tvDirection(dirs[i],false);
+   else if(active[i]&&!window.arcadePaddle&&current!=='Snake'&&now>tvRepeat)tvDirection(dirs[i],true);
+  }
+  if(now>tvRepeat)tvRepeat=now+220;
+  if(active[4]&&!tvLast[4])tvActivate();
+  if(active[5]&&!tvLast[5]&&current!=='Home'){openGame('Home');$('menu').querySelector('button').focus()}
+  tvLast=active;
+ }else if(tvLast.length){tvHeld.clear();if(window.arcadePaddle)window.arcadePaddle.set(0);tvLast=[]}
+ requestAnimationFrame(tvPoll)
+}
+requestAnimationFrame(tvPoll);
+
+// TV: always keep a useful button selected.
+function tvPick(){
+ const s=$('screen');
+ const el=$('start')&&!$('start').disabled?$('start'):s.querySelector('button:not(:disabled),input');
+ (el||$('menu').querySelector('button')).focus();
+}
+const tvOpen=openGame;
+openGame=function(n){tvOpen(n);if(n==='Home'){const m=$('menu').querySelector('button');if(m)m.focus()}else tvPick()};
+new MutationObserver(()=>{const a=document.activeElement;if(current!=='Home'&&(!a||a===document.body||a.disabled))tvPick()}).observe($('screen'),{childList:true,subtree:true,attributes:true,attributeFilter:['disabled']});
+openGame('Home');
+
+})();
+</script></body></html>
+function tvFocus(dir){
+ let els=Array.from(document.querySelectorAll('button,input')).filter(tvVisible);
+ let a=document.activeElement;
+ if(!els.includes(a)){if(els.length)els[0].focus();return}
+ let r=a.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;
+ let best=null,score=Infinity;
+ for(let b of els){if(b===a)continue;let t=b.getBoundingClientRect(),dx=t.left+t.width/2-cx,dy=t.top+t.height/2-cy;
+ let forward=dir==='ArrowUp'?-dy:dir==='ArrowDown'?dy:dir==='ArrowLeft'?-dx:dx;
+ let side=(dir==='ArrowUp'||dir==='ArrowDown')?Math.abs(dx):Math.abs(dy);
+ if(forward>3){let n=forward+side*3;if(n<score){score=n;best=b}}}
+ if(best){best.focus();best.scrollIntoView({block:'nearest',inline:'nearest'})}
+}
+function tvDirection(key,down){
+ if(window.arcadePaddle){
+  tvHeld[down?'add':'delete'](key);
+  let brick=current==='Breakout';
+  let neg=brick?'ArrowLeft':'ArrowUp',pos=brick?'ArrowRight':'ArrowDown';
+  window.arcadePaddle.set((tvHeld.has(pos)?1:0)-(tvHeld.has(neg)?1:0));return true
+ }
+ if(current==='Snake'){
+  if(down&&document.onkeydown)document.onkeydown({key,preventDefault(){}});
+  return true
+ }
+ if(down)tvFocus(key);return true
+}
+document.addEventListener('keydown',e=>{
+ if(e.target && e.target.tagName==='INPUT'&&!['ArrowUp','ArrowDown'].includes(e.key))return;
+ if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.key)){
+  e.preventDefault();e.stopImmediatePropagation();tvDirection(e.key,true)
+ }else if(e.key==='Escape'||e.key==='Backspace'){
+  e.preventDefault();if(current!=='Home')openGame('Home');$('menu').querySelector('button').focus()
+ }
+},true);
+document.addEventListener('keyup',e=>{
+ if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.key)&&window.arcadePaddle)tvDirection(e.key,false)
+},true);
+function tvActivate(){
+ let a=document.activeElement;
+ if(a&&a.tagName==='BUTTON')a.click();
+ else if(current==='Pong'||current==='Breakout')restart();
+}
+function tvPoll(now){
+ let pads=[];try{if(navigator.getGamepads)pads=navigator.getGamepads()}catch(e){}
+ let p=Array.from(pads||[]).find(Boolean);
+ if(p){
+  let b=p.buttons,axis=p.axes||[];
+  let active=[!!((b[12]&&b[12].pressed)||axis[1]<-.55),!!((b[13]&&b[13].pressed)||axis[1]>.55),!!((b[14]&&b[14].pressed)||axis[0]<-.55),!!((b[15]&&b[15].pressed)||axis[0]>.55),!!(b[0]&&b[0].pressed),!!(b[1]&&b[1].pressed)];
+  let dirs=['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'];
+  for(let i=0;i<4;i++){
+   if(active[i]&&!tvLast[i])tvDirection(dirs[i],true);
+   else if(!active[i]&&tvLast[i])tvDirection(dirs[i],false);
+   else if(active[i]&&!window.arcadePaddle&&current!=='Snake'&&now>tvRepeat)tvDirection(dirs[i],true);
+  }
+  if(now>tvRepeat)tvRepeat=now+220;
+  if(active[4]&&!tvLast[4])tvActivate();
+  if(active[5]&&!tvLast[5]&&current!=='Home'){openGame('Home');$('menu').querySelector('button').focus()}
+  tvLast=active;
+ }else if(tvLast.length){tvHeld.clear();if(window.arcadePaddle)window.arcadePaddle.set(0);tvLast=[]}
+ requestAnimationFrame(tvPoll)
+}
+requestAnimationFrame(tvPoll);
+
+// TV: always keep a useful button selected.
+function tvPick(){
+ const s=$('screen');
+ const el=$('start')&&!$('start').disabled?$('start'):s.querySelector('button:not(:disabled),input');
+ (el||$('menu').querySelector('button')).focus();
+}
+const tvOpen=openGame;
+openGame=function(n){tvOpen(n);if(n==='Home'){const m=$('menu').querySelector('button');if(m)m.focus()}else tvPick()};
+new MutationObserver(()=>{const a=document.activeElement;if(current!=='Home'&&(!a||a===document.body||a.disabled))tvPick()}).observe($('screen'),{childList:true,subtree:true,attributes:true,attributeFilter:['disabled']});
+openGame('Home');
+
+})();
+</script></body></html>
