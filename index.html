@@ -80,5 +80,4 @@ function tick(){let pads=[];try{pads=Array.from(navigator.getGamepads()).filter(
 for(let i=1;i<dfHumans;i++){const down=!!(pads[i]&&pads[i].buttons[0].pressed);if(down&&!held[i])press(i);held[i]=down}
 const[a,b]=spots[to],d=Math.hypot(a-x,b-y);
 if(d<=speed){const out=to;alive=alive.filter(i=>i!==out);x=240;y=130;speed=3;if(alive.length<2){live=false;to=-1;draw();status(who(out)+' missed! '+who(alive[0])+' wins!');start.textContent='Start';return}pick(out);status(who(out)+' missed! Ball is heading to '+who(to))}
-else{x+=(a-x)/d*speed;y+=(b-y)/d*speed;if(to>=
-                                          
+else{x+=(a-x)/d*speed;y+=(b-y)/d*speed;if(
